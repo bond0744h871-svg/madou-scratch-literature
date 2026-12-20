@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { sites, styles, harbor, other } from './illustrator/catalog.mjs';
 import { clearlyBlocked, warning } from './illustrator/content.mjs';
@@ -6,6 +7,10 @@ import { clearlyBlocked, warning } from './illustrator/content.mjs';
 const key = process.env.OPENAI_API_KEY;
 const host = process.env.STUDIO_HOST || '127.0.0.1';
 const port = Number(process.env.PORT || 8787);
+const classCode = process.env.STUDIO_CLASS_CODE?.trim().toUpperCase();
+if (key && !['127.0.0.1', '::1', 'localhost'].includes(host) && !classCode) {
+  throw new Error('校內連線須有班級碼。請使用 start-classroom.ps1 啟動。');
+}
 const places = new Set([harbor, ...sites.map((site) => site.name), other]);
 const files = new Map([
   ['index.html', 'text/html; charset=utf-8'],
@@ -61,6 +66,7 @@ async function ask(path, body, timeout = 25000) {
   const result = await response.json();
   if (!response.ok) {
     const error = new Error('OpenAI request failed');
+    error.upstream = { path, status: response.status, requestId: response.headers.get('x-request-id') };
     error.rejected = ['moderation_blocked', 'content_policy_violation'].includes(result.error?.code);
     throw error;
   }
@@ -94,11 +100,19 @@ function readJson(request) {
   });
 }
 
-let busy = false;
+let activeGenerations = 0;
+const maxConcurrentGenerations = 2;
 async function generate(request, response) {
   if (request.headers.origin && !['http://', 'https://'].some((protocol) =>
     request.headers.origin === protocol + request.headers.host)) {
     return send(response, 403, { error: '請從課堂版網頁開啟繪圖室。' });
+  }
+  if (classCode) {
+    const given = Buffer.from((request.headers['x-classroom-code'] || '').toString().trim().toUpperCase());
+    const expected = Buffer.from(classCode);
+    if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
+      return send(response, 401, { error: '班級碼不符，請向老師確認後重新輸入。' });
+    }
   }
   if (request.headers['content-type'] !== 'application/json') {
     return send(response, 415, { error: '無法讀取描述。' });
@@ -113,8 +127,8 @@ async function generate(request, response) {
   }
   if (clearlyBlocked(text)) return send(response, 422, { error: warning });
   if (!key) return send(response, 503, { error: '老師尚未啟用課堂生圖服務。' });
-  if (busy) return send(response, 429, { error: '有同學正在生圖，請稍後再試。' });
-  busy = true;
+  if (activeGenerations >= maxConcurrentGenerations) return send(response, 429, { error: '目前有其他小組正在生圖，請稍後再試。' });
+  activeGenerations += 1;
   try {
     if (!await approved(text)) return send(response, 422, { error: warning });
     const plans = await ask('responses', {
@@ -147,9 +161,10 @@ async function generate(request, response) {
     return send(response, 200, { image, caption: plan.caption.slice(0, 70), checks: plan.checks.slice(0, 6).map((item) => item.slice(0, 110)) });
   } catch (error) {
     if (error.rejected) return send(response, 422, { error: warning });
+    if (error.upstream) console.error('OpenAI API 請求失敗', error.upstream);
     return send(response, 502, { error: '生圖服務暫時無法完成。請稍後重試，或請老師檢查服務設定。' });
   } finally {
-    busy = false;
+    activeGenerations -= 1;
   }
 }
 
@@ -159,7 +174,7 @@ createServer(async (request, response) => {
     response.writeHead(302, { Location: '/illustrator/' });
     return response.end();
   }
-  if (request.method === 'GET' && path === '/illustrator/api/status') return send(response, 200, { ready: Boolean(key) });
+  if (request.method === 'GET' && path === '/illustrator/api/status') return send(response, 200, { ready: Boolean(key), classCodeRequired: Boolean(classCode) });
   if (request.method === 'POST' && path === '/illustrator/api/generate') return generate(request, response);
   const filename = path === '/illustrator/' ? 'index.html' : path?.slice('/illustrator/'.length);
   if (request.method === 'GET' && path?.startsWith('/illustrator/') && files.has(filename)) {

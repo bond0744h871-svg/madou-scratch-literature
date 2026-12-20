@@ -19,6 +19,8 @@ const generate = byId('generate');
 const download = byId('download');
 const endpoint = new URL('./api/generate', location.href);
 let live = false;
+let classCodeRequired = false;
+const classCode = byId('class-code');
 let version = 1;
 
 function message(text, error = false) {
@@ -79,7 +81,13 @@ async function connect() {
   if (location.protocol !== 'file:' && !location.hostname.endsWith('.github.io')) {
     try {
       const response = await fetch(new URL('./api/status', location.href), { signal: AbortSignal.timeout(3000) });
-      live = response.ok && (await response.json()).ready === true;
+      if (response.ok) {
+        const classroom = await response.json();
+        live = classroom.ready === true;
+        classCodeRequired = live && classroom.classCodeRequired === true;
+        byId('class-code-field').hidden = !classCodeRequired;
+        if (classCodeRequired) classCode.value = sessionStorage.getItem('madou-class-code') || '';
+      }
     } catch {}
   }
   byId('mode').textContent = live
@@ -124,10 +132,15 @@ form.addEventListener('submit', async (event) => {
       message(revised ? '繪本風修正示範完成。數一數船上有幾個麻袋。' : '示範圖片已載入。把「兩個麻袋」改成「一個麻袋」，再按一次生成試試看。');
       return;
     }
+    const code = classCode.value.trim();
+    if (classCodeRequired && !code) {
+      message('請先輸入老師提供的班級碼。', true);
+      return;
+    }
     message('正在檢查文字與繪圖，完成後會顯示在右側。');
     const response = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(classCodeRequired && { 'X-Classroom-Code': code }) },
       body: JSON.stringify({ text, place: selectedPlace, kind: selectedKind, style: selectedStyle }),
       signal: AbortSignal.timeout(240000),
     });
@@ -136,6 +149,7 @@ form.addEventListener('submit', async (event) => {
       message(result.error ?? '暫時無法生成，請稍後再試。', true);
       return;
     }
+    if (classCodeRequired) sessionStorage.setItem('madou-class-code', code);
     version += 1;
     showImage('data:image/png;base64,' + result.image, 'AI 生成',
       (selectedKind === 'imagined' ? '故事想像' : '走讀觀察示意') + '｜' + result.caption, result.checks);

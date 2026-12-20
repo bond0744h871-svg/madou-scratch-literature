@@ -34,7 +34,8 @@
 <label for="kind">這段文字是</label>
 <select id="kind"><option value="observed">走讀觀察</option><option value="imagined">故事想像</option></select>
 <p class="hint">請寫下課堂觀察或故事想像，避免輸入姓名與聯絡資料。</p>
-<div class="actions"><button type="submit" id="generate">生成繪本插圖</button><button type="button" class="plain" id="backup">查看景點備用圖</button></div>
+<div id="class-code-field" hidden><label for="class-code">班級碼</label><input id="class-code" type="text" autocomplete="off" maxlength="64" spellcheck="false" placeholder="請輸入老師提供的班級碼"></div>
+<div class="actions"><button type="submit" id="generate">生成插圖</button><button type="button" class="plain" id="backup">查看景點備用圖</button></div>
 <p id="status" class="status" role="status" aria-live="polite"></p>
 </form>
 <section class="card preview">
