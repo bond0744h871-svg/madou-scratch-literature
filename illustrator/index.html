@@ -1,66 +1,22 @@
 <!doctype html>
 <html lang="zh-Hant-TW">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>麻豆地景繪圖室｜六年級 Scratch</title>
-<link rel="stylesheet" href="studio.css">
-<script type="module" src="studio.mjs"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>麻豆地景｜七站走讀圖庫</title>
+<link rel="stylesheet" href="studio.css"><script type="module" src="gallery-page.mjs"></script>
 </head>
 <body>
-<header><div class="wrap bar"><a href="../">水堀頭的時光信</a><a href="https://scratch.mit.edu/projects/editor/" target="_blank" rel="noopener">開啟 Scratch ↗</a></div></header>
+<header><nav class="wrap bar" aria-label="主要導覽"><a href="../">水堀頭的時光信</a><div class="navlinks"><a href="./" aria-current="page">七景點</a><a href="styles.html">插圖風格</a><a href="studio.html">繪圖室</a></div></nav></header>
 <main class="wrap">
-<section class="intro">
-<p class="eyebrow">麻豆走讀 ／ 六年級地景文學</p>
-<h1>麻豆地景繪圖室</h1>
-<p>把你的走讀筆記變成一張繪本插圖，帶進 Scratch 的故事裡。</p>
+<section class="cover">
+  <div class="cover-copy"><p class="eyebrow">臺南麻豆 ／ 六年級地景文學</p><h1>麻豆地景</h1><p>從倒風內海的港口記憶，走到柚園小路和老街，把一段在地故事帶進 Scratch。</p><div class="actions"><a class="button" href="#sites">探索七個景點</a><a class="button secondary" href="styles.html">看看插圖風格</a></div></div>
+  <figure><img src="gallery/cover.jpg" alt="從想像的麻豆舊港望向柚園與老街"><figcaption>ChatGPT 插圖｜從舊港到今天的麻豆，創作示意 · <a href="gallery/cover-480.png" download="麻豆地景封面_480x360.png">下載封面 PNG</a></figcaption></figure>
 </section>
-<p id="mode" class="notice" role="status">正在確認生圖服務……</p>
-<div class="desk">
-<form id="story-form" class="card">
-<h2>1. 寫下你看到的地景</h2>
-<label for="place">走讀地點</label>
-<select id="place">
-<option>水堀頭／想像中的麻豆舊港</option>
-<option>倒風內海故事館</option><option>三元宮（尪祖祠）</option>
-<option>北勢國小外道路</option><option>寶達香</option><option>麻豆戲院</option>
-<option>龍泉冰店</option><option>碗粿蘭</option><option>其他課堂走讀地點</option>
-</select>
-<label for="story">畫面描述</label>
-<p class="hint" id="writing-help">先寫地點與時間，再寫看得見的景物、位置或動作。聲音也能變成畫面，例如把「沙沙聲」畫成被風吹彎的草。</p>
-<textarea id="story" aria-describedby="writing-help" required maxlength="500" rows="6" placeholder="傍晚，我站在水堀頭岸邊，看見……"></textarea>
-<div class="row"><button type="button" class="plain" id="sample">帶入地點範例</button><span class="hint" id="count">0／500 字</span></div>
-<label for="kind">這段文字是</label>
-<select id="kind"><option value="observed">走讀觀察</option><option value="imagined">故事想像</option></select>
-<p class="hint">請使用課堂觀察或創作文字，避免輸入姓名與聯絡資料。AI 模式會把描述送至生圖服務。</p>
-<button type="submit" id="generate">生成繪本插圖</button>
-<p id="status" class="status" role="status" aria-live="polite"></p>
-</form>
-<section class="card preview">
-<div class="row"><h2>2. 對照文字和圖片</h2><span class="tag" id="image-label">教材示範</span></div>
-<figure>
-<div class="frame"><img id="art" src="sample-harbor.jpg" alt="想像中的麻豆舊港繪本插圖"></div>
-<figcaption id="caption">教材示範｜想像中的麻豆舊港</figcaption>
-</figure>
-<ul id="checks" class="checks"><li>地點與時間</li><li>主要景物、數量及位置</li><li>人物或景物的動作</li></ul>
-<details id="revision">
-<summary>哪裡需要修正？</summary>
-<p class="hint">直接回到左側「畫面描述」，保留你要的細節，改好後再生成。例「木船改成一艘，移到畫面右側。」</p>
-<button type="button" class="plain" id="edit">回到描述</button>
-</details>
-<h2 class="download-title">3. 下載並放進 Scratch</h2>
-<div class="export">
-<div><label for="size">PNG 尺寸</label><select id="size">
-<option value="480">Scratch 舞臺｜480 × 360</option>
-<option value="960">倍尺寸插圖｜960 × 720</option>
-<option value="original">原始尺寸</option>
-</select></div>
-<button id="download" type="button">下載 PNG</button>
-</div>
-<p class="hint">在 Scratch 選「上傳背景」，再選下載的 PNG。若圖片比例不同，匯出時會保留完整畫面並補上邊緣。</p>
+<section id="sites">
+<div class="section-top"><div><h2>七站走讀圖庫</h2><p>挑一站，看看插圖裡有哪些景物，再用自己的走讀筆記寫一句。</p></div><a class="button secondary" href="gallery/madou-scratch-gallery.zip" download>下載整套 Scratch 圖庫 ZIP</a></div>
+<div class="gallery-grid" id="gallery" data-kind="sites"></div>
 </section>
-</div>
 </main>
-<footer class="wrap">教材依據《麻豆七大地景走讀與地景文學創作學習指南》及「水堀頭的時光信」。插圖請搭配走讀筆記查核。</footer>
+<footer class="wrap">點位依據《麻豆七大地景走讀與地景文學創作學習指南》。ChatGPT 插圖適合故事創作，實地外觀請比對走讀紀錄。</footer>
 </body>
 </html>

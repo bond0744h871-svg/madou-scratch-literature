@@ -1,22 +1,30 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { sites, styles, harbor, other } from './illustrator/catalog.mjs';
 import { clearlyBlocked, warning } from './illustrator/content.mjs';
 
 const key = process.env.OPENAI_API_KEY;
 const host = process.env.STUDIO_HOST || '127.0.0.1';
 const port = Number(process.env.PORT || 8787);
-const places = new Set([
-  '水堀頭／想像中的麻豆舊港', '倒風內海故事館', '三元宮（尪祖祠）', '北勢國小外道路',
-  '寶達香', '麻豆戲院', '龍泉冰店', '碗粿蘭', '其他課堂走讀地點',
-]);
+const places = new Set([harbor, ...sites.map((site) => site.name), other]);
 const files = new Map([
   ['index.html', 'text/html; charset=utf-8'],
+  ['studio.html', 'text/html; charset=utf-8'],
+  ['styles.html', 'text/html; charset=utf-8'],
+  ['catalog.mjs', 'text/javascript; charset=utf-8'],
+  ['gallery-page.mjs', 'text/javascript; charset=utf-8'],
   ['studio.mjs', 'text/javascript; charset=utf-8'],
   ['content.mjs', 'text/javascript; charset=utf-8'],
   ['studio.css', 'text/css; charset=utf-8'],
   ['sample-harbor.jpg', 'image/jpeg'],
   ['sample-one-sack.jpg', 'image/jpeg'],
 ]);
+const imageIds = ['cover', ...sites.map((item) => item.id), ...styles.map((item) => item.id)];
+for (const id of imageIds) {
+  if (id !== 'storybook') files.set('gallery/' + id + '.jpg', 'image/jpeg');
+  files.set('gallery/' + id + '-480.png', 'image/png');
+}
+files.set('gallery/madou-scratch-gallery.zip', 'application/zip');
 const schema = {
   type: 'object',
   additionalProperties: false,
@@ -99,7 +107,8 @@ async function generate(request, response) {
   try { input = await readJson(request); }
   catch { return send(response, 400, { error: '無法讀取描述。' }); }
   const text = typeof input?.text === 'string' ? input.text.trim() : '';
-  if (text.length < 8 || text.length > 500 || !places.has(input?.place) || !['observed', 'imagined'].includes(input?.kind)) {
+  const style = styles.find((item) => item.id === (input?.style ?? 'storybook'));
+  if (!style || text.length < 8 || text.length > 500 || !places.has(input?.place) || !['observed', 'imagined'].includes(input?.kind)) {
     return send(response, 400, { error: '請選擇地點並輸入 8 至 500 字的畫面描述。' });
   }
   if (clearlyBlocked(text)) return send(response, 422, { error: warning });
@@ -125,7 +134,7 @@ async function generate(request, response) {
     if (clearlyBlocked(plan.drawing) || !await approved(plan.drawing)) return send(response, 422, { error: warning });
     const generated = await ask('images/generations', {
       model: process.env.STUDIO_IMAGE_MODEL || 'gpt-image-2.5-flare',
-      prompt: '繪製一張適合國小六年級的臺灣兒童繪本插圖。用紙張紋理、溫暖線條和柔和顏料，做成單一橫向場景。讓指定景物、數量、位置和動作清楚可辨。畫面不要出現文字、標誌、邊框或浮水印。畫面需求：' + plan.drawing,
+      prompt: '繪製一張適合國小六年級的臺灣地景插圖，做成單一橫向場景。插圖風格：' + style.prompt + '。讓指定景物、數量、位置和動作清楚可辨。畫面不要出現文字、標誌、邊框或浮水印。畫面需求：' + plan.drawing,
       size: '1536x1024',
       quality: 'medium',
       output_format: 'png',

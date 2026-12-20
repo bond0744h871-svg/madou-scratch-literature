@@ -1,9 +1,16 @@
+import { sites, styles, harbor, imagePath, styleImage } from './catalog.mjs';
 import { examples, revisedExample, warning, clearlyBlocked } from './content.mjs';
 
 const byId = (id) => document.getElementById(id);
 const form = byId('story-form');
 const place = byId('place');
 const story = byId('story');
+const style = byId('style');
+const params = new URLSearchParams(location.search);
+const startingSite = sites.find((site) => site.id === params.get('site'));
+if (startingSite) place.value = startingSite.name;
+style.replaceChildren(...styles.map((item) => new Option(item.name, item.id)));
+if (styles.some((item) => item.id === params.get('style'))) style.value = params.get('style');
 const kind = byId('kind');
 const sample = byId('sample');
 const status = byId('status');
@@ -25,10 +32,14 @@ function count() {
 
 function sampleState() {
   sample.disabled = place.selectedIndex >= examples.length;
+  byId('backup').disabled = place.selectedIndex >= examples.length;
+  const site = sites.find((item) => item.name === place.value);
+  byId('browse-styles').href = site ? 'styles.html?site=' + site.id : 'styles.html';
 }
 
 story.addEventListener('input', count);
 place.addEventListener('change', sampleState);
+sampleState();
 sample.addEventListener('click', () => {
   story.value = examples[place.selectedIndex];
   kind.value = place.selectedIndex === 0 ? 'imagined' : 'observed';
@@ -49,6 +60,21 @@ function showImage(src, label, caption, checks) {
   }));
 }
 
+function showBackup() {
+  const site = sites.find((item) => item.name === place.value);
+  const activeStyle = styles.find((item) => item.id === style.value);
+  if (site) {
+    showImage(imagePath(site.id), '景點備用圖', site.caption, ['觀察線索｜' + site.clue]);
+    message('已載入' + site.name + '的繪本備用圖。可以直接下載，再用你的走讀筆記補充故事。');
+  } else if (place.value === harbor) {
+    showImage(styleImage(activeStyle.id), '風格備用圖', '故事想像｜' + activeStyle.name + '的麻豆舊港',
+      ['觀察木船、岸邊和水面的光線']);
+    message('已載入麻豆舊港的' + activeStyle.name + '備用圖。');
+  }
+}
+byId('backup').addEventListener('click', showBackup);
+if (startingSite || params.has('style')) showBackup();
+
 async function connect() {
   if (location.protocol !== 'file:' && !location.hostname.endsWith('.github.io')) {
     try {
@@ -58,7 +84,7 @@ async function connect() {
   }
   byId('mode').textContent = live
     ? 'AI 生圖已啟用｜請先寫一幕，再和同學核對圖文。'
-    : '教材示範｜選「水堀頭」並帶入範例，可試繪圖、修正和下載。試著把「兩個麻袋」改成「一個麻袋」。自由生圖需由教師開啟服務。';
+    : '圖庫模式｜七個景點都有可下載的備用圖。選「水堀頭」並帶入範例，可練習把「兩個麻袋」改成「一個麻袋」。';
 }
 const connection = connect();
 
@@ -67,6 +93,7 @@ form.addEventListener('submit', async (event) => {
   const text = story.value.trim();
   const selectedPlace = place.value;
   const selectedKind = kind.value;
+  const selectedStyle = style.value;
   if (text.length < 8) {
     message('請先寫至少 8 個字，並加入看得見的景物或動作。', true);
     story.focus();
@@ -83,21 +110,25 @@ form.addEventListener('submit', async (event) => {
     await connection;
     if (!live) {
       const revised = text === revisedExample;
-      if (selectedPlace !== place.options[0].value || selectedKind !== 'imagined' || (!revised && text !== examples[0])) {
-        message('無法生成。示範版只提供水堀頭的兩個範例畫面。請帶入範例，或請老師啟用課堂生圖服務。', true);
+      if (selectedPlace !== harbor || selectedKind !== 'imagined' || (!revised && text !== examples[0])) {
+        message('自由生圖目前尚未開啟。你可以按「查看景點備用圖」，再下載到 Scratch。', true);
         return;
       }
       version += 1;
+      if (!revised && selectedStyle !== 'storybook') {
+        showBackup();
+        return;
+      }
       showImage(revised ? 'sample-one-sack.jpg' : 'sample-harbor.jpg', '教材示範',
         '故事想像｜麻豆舊港的傍晚', ['一艘木船停在岸邊', revised ? '船上有一個麻袋' : '船上有兩個麻袋', '夕陽照亮水面']);
-      message(revised ? '修正示範完成。數一數船上有幾個麻袋。' : '示範圖片已載入。把「兩個麻袋」改成「一個麻袋」，再按一次生成試試看。');
+      message(revised ? '繪本風修正示範完成。數一數船上有幾個麻袋。' : '示範圖片已載入。把「兩個麻袋」改成「一個麻袋」，再按一次生成試試看。');
       return;
     }
     message('正在檢查文字與繪圖，完成後會顯示在右側。');
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, place: selectedPlace, kind: selectedKind }),
+      body: JSON.stringify({ text, place: selectedPlace, kind: selectedKind, style: selectedStyle }),
       signal: AbortSignal.timeout(240000),
     });
     const result = await response.json();
