@@ -18,6 +18,11 @@ const files = new Map([
   ['styles.html', 'text/html; charset=utf-8'],
   ['catalog.mjs', 'text/javascript; charset=utf-8'],
   ['gallery-page.mjs', 'text/javascript; charset=utf-8'],
+  ['reserve.html', 'text/html; charset=utf-8'],
+  ['reserve.mjs', 'text/javascript; charset=utf-8'],
+  ['reserve-page.mjs', 'text/javascript; charset=utf-8'],
+  ['reserve/index.json', 'application/json; charset=utf-8'],
+  ['reserve/madou-100-scratch.zip', 'application/zip'],
   ['studio.mjs', 'text/javascript; charset=utf-8'],
   ['content.mjs', 'text/javascript; charset=utf-8'],
   ['studio.css', 'text/css; charset=utf-8'],
@@ -177,10 +182,11 @@ createServer(async (request, response) => {
   if (request.method === 'GET' && path === '/illustrator/api/status') return send(response, 200, { ready: Boolean(key), classCodeRequired: Boolean(classCode) });
   if (request.method === 'POST' && path === '/illustrator/api/generate') return generate(request, response);
   const filename = path === '/illustrator/' ? 'index.html' : path?.slice('/illustrator/'.length);
-  if (request.method === 'GET' && path?.startsWith('/illustrator/') && files.has(filename)) {
+  const reserveImage = /^reserve\/(?:museum|temple|school|seeds|cinema|ice|rice|harbor)-\d{2}\.png$/.test(filename);
+  if (request.method === 'GET' && path?.startsWith('/illustrator/') && (files.has(filename) || reserveImage)) {
     try {
       const data = await readFile(new URL('./illustrator/' + filename, import.meta.url));
-      response.writeHead(200, { 'Content-Type': files.get(filename), 'X-Content-Type-Options': 'nosniff' });
+      response.writeHead(200, { 'Content-Type': reserveImage ? 'image/png' : files.get(filename), 'X-Content-Type-Options': 'nosniff' });
       return response.end(data);
     } catch {
       return send(response, 404, { error: '找不到這個檔案。' });

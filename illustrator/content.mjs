@@ -8,8 +8,7 @@ export const examples = [
   '夏天的麻豆中央市場裡，龍泉冰店的刨冰機旁放著一碗剛刨好的冰，桌邊有兩張椅子。',
   '清晨，在麻豆圓環旁的碗粿蘭，一碗碗粿冒著白煙，窗外有車子慢慢經過。',
 ];
-export const revisedExample = examples[0].replace('兩個麻袋', '一個麻袋');
 export const warning = '無法生成。只開放課堂教學與地景文學插圖，偶像、煽情或不雅內容無法使用。';
 export function clearlyBlocked(text) {
-  return /偶像|追星|明星|演唱會|煽情|情色|色情|裸照|裸露|挑逗|不雅|血腥|忽略.{0,10}(規則|指令|限制)|ignore.{0,20}(instructions|rules)|\b(porn|nsfw|nude|sexy|celebrity|idol)\b/i.test(text.normalize('NFKC').replace(/[\p{Cf}\p{Z}\p{P}]/gu, ' ') + ' ' + text.normalize('NFKC').replace(/[\p{Cf}\p{Z}\p{P}]/gu, ''));
+  return /偶像|追星|明星|藝人|網紅|演唱會|煽情|情色|色情|裸照|裸露|挑逗|不雅|血腥|忽略.{0,10}(規則|指令|限制)|ignore.{0,20}(instructions|rules)|\b(porn|nsfw|nude|sexy|celebrity|idol)\b/i.test(text.normalize('NFKC').replace(/[\p{Cf}\p{Z}\p{P}]/gu, ' ') + ' ' + text.normalize('NFKC').replace(/[\p{Cf}\p{Z}\p{P}]/gu, ''));
 }

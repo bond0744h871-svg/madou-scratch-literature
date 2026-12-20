@@ -38,7 +38,7 @@ try {
         [guid]::NewGuid().ToString('N').Substring(0, 8).ToUpperInvariant()
     }
 
-    Write-Host "老師本機網址 http://127.0.0.1:$Port/illustrator/studio.html"
+    Write-Host "老師本機網址 http://127.0.0.1:$Port/illustrator/studio.html?live=1"
     if (-not $TeacherOnly) {
         $addresses = [Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() |
             Where-Object { $_.OperationalStatus -eq 'Up' -and $_.NetworkInterfaceType -ne 'Loopback' } |
@@ -47,7 +47,7 @@ try {
             ForEach-Object { $_.Address.ToString() } |
             Sort-Object -Unique
         foreach ($address in $addresses) {
-            Write-Host "校內候選網址 http://${address}:$Port/illustrator/studio.html"
+            Write-Host "校內候選網址 http://${address}:$Port/illustrator/studio.html?live=1"
         }
         Write-Host "這一堂課的班級碼 $env:STUDIO_CLASS_CODE"
     }

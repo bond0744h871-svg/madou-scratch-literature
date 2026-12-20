@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>100 張麻豆地景備用圖</title>
+<link rel="stylesheet" href="studio.css"><script type="module" src="reserve-page.mjs"></script>
+</head>
+<body>
+<header><nav class="wrap bar" aria-label="主要導覽"><a href="./">麻豆地景</a><div class="navlinks"><a href="./">七景點</a><a href="styles.html">插圖風格</a><a href="studio.html">繪圖室</a></div></nav></header>
+<main class="wrap">
+<section class="intro"><p class="eyebrow">麻豆地景 ／ Scratch 背景</p><h1>100 張備用插圖</h1><p>選一個景點瀏覽不同視角，或將整套 PNG 下載到電腦。</p><div class="actions"><a class="button" href="reserve/madou-100-scratch.zip" download>下載 100 張圖 ZIP</a><a class="button secondary" href="studio.html">用文字配圖</a></div></section>
+<details class="seat-picker">
+<summary>全班要用不同圖片？依座號領圖</summary>
+<p class="hint">同一班每人輸入自己的座號。座號 1–100 各對應一張不同的圖，領到的景點依座號分配。</p>
+<form id="seat-form">
+<label for="seat">座號</label>
+<div class="actions"><input id="seat" type="number" min="1" max="100" step="1" required><button type="submit">查看座號專屬圖</button></div>
+</form>
+<p id="seat-status" role="status"></p>
+<div id="seat-result"></div>
+</details>
+<div class="reserve-filter"><label for="filter">瀏覽景點</label><select id="filter"></select></div>
+<p id="reserve-status" role="status"></p>
+<div class="gallery-grid" id="reserve-grid"></div>
+</main>
+<footer class="wrap">ChatGPT 插圖為創作示意，可搭配走讀紀錄比對。PNG 尺寸皆為 480 × 360。</footer>
+</body>
+</html>

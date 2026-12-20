@@ -1,5 +1,6 @@
 import { sites, styles, harbor, imagePath, styleImage } from './catalog.mjs';
-import { examples, revisedExample, warning, clearlyBlocked } from './content.mjs';
+import { placeId, reserveStyle, selectReserve } from './reserve.mjs';
+import { examples, warning, clearlyBlocked } from './content.mjs';
 
 const byId = (id) => document.getElementById(id);
 const form = byId('story-form');
@@ -78,7 +79,7 @@ byId('backup').addEventListener('click', showBackup);
 if (startingSite || params.has('style')) showBackup();
 
 async function connect() {
-  if (location.protocol !== 'file:' && !location.hostname.endsWith('.github.io')) {
+  if (params.get('live') === '1' && location.protocol !== 'file:' && !location.hostname.endsWith('.github.io')) {
     try {
       const response = await fetch(new URL('./api/status', location.href), { signal: AbortSignal.timeout(3000) });
       if (response.ok) {
@@ -90,9 +91,10 @@ async function connect() {
       }
     } catch {}
   }
+  if (live) generate.textContent = '生成插圖';
   byId('mode').textContent = live
     ? 'AI 生圖已啟用｜請先寫一幕，再和同學核對圖文。'
-    : '圖庫模式｜七個景點都有可下載的備用圖。選「水堀頭」並帶入範例，可練習把「兩個麻袋」改成「一個麻袋」。';
+    : '圖庫配圖｜免 API 金鑰。依景點、風格和文字挑選既有插圖，同一臺裝置會優先避開用過的圖片。';
 }
 const connection = connect();
 
@@ -102,8 +104,9 @@ form.addEventListener('submit', async (event) => {
   const selectedPlace = place.value;
   const selectedKind = kind.value;
   const selectedStyle = style.value;
-  if (text.length < 8) {
-    message('請先寫至少 8 個字，並加入看得見的景物或動作。', true);
+  if (generate.disabled) return;
+  if (text.length < (live ? 8 : 3)) {
+    message(live ? '請先寫至少 8 個字，並加入看得見的景物或動作。' : '請先寫至少 3 個字，例如「柚園小路」。', true);
     story.focus();
     return;
   }
@@ -117,19 +120,24 @@ form.addEventListener('submit', async (event) => {
   try {
     await connection;
     if (!live) {
-      const revised = text === revisedExample;
-      if (selectedPlace !== harbor || selectedKind !== 'imagined' || (!revised && text !== examples[0])) {
-        message('自由生圖目前尚未開啟。你可以按「查看景點備用圖」，再下載到 Scratch。', true);
+      const site = placeId(selectedPlace);
+      if (!site) {
+        message('請選擇七個走讀景點或水堀頭，圖庫才能依地點配圖。', true);
         return;
       }
+      const result = await selectReserve({ site, style: selectedStyle, text });
+      if (!result) {
+        message('找不到可配對的景物。請加上景點裡的具體景物，例如「午後的柚園和排水溝」。', true);
+        return;
+      }
+      const { entry, restarted, matches } = result;
       version += 1;
-      if (!revised && selectedStyle !== 'storybook') {
-        showBackup();
-        return;
-      }
-      showImage(revised ? 'sample-one-sack.jpg' : 'sample-harbor.jpg', '教材示範',
-        '故事想像｜麻豆舊港的傍晚', ['一艘木船停在岸邊', revised ? '船上有一個麻袋' : '船上有兩個麻袋', '夕陽照亮水面']);
-      message(revised ? '繪本風修正示範完成。數一數船上有幾個麻袋。' : '示範圖片已載入。把「兩個麻袋」改成「一個麻袋」，再按一次生成試試看。');
+      const checks = ['圖片風格｜' + reserveStyle(entry)];
+      if (matches.length) checks.push('配圖線索｜' + matches.join('、'));
+      checks.push('對照原文，看看景物、數量和位置是否符合。');
+      showImage(entry.src, '圖庫配圖', selectedPlace + '｜' + entry.caption, checks);
+      message(restarted ? '這個景點的備用圖已輪過一遍，本次從頭輪換。'
+        : '已從圖庫挑選一張。可以修改描述再配圖，或下載這張圖片。');
       return;
     }
     const code = classCode.value.trim();
@@ -155,7 +163,7 @@ form.addEventListener('submit', async (event) => {
       (selectedKind === 'imagined' ? '故事想像' : '走讀觀察示意') + '｜' + result.caption, result.checks);
     message('插圖完成。請比對右側線索，需要調整就修改文字再生成。');
   } catch {
-    message('暫時連不上生圖服務，請稍後再試。', true);
+    message(live ? '暫時連不上生圖服務，請稍後再試。' : '圖庫暫時無法載入，請重新整理後再試。', true);
   } finally {
     for (const control of enabledControls) control.disabled = false;
     sampleState();

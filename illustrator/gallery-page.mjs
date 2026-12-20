@@ -33,6 +33,13 @@ for (const item of byStyle ? styles : sites) {
   download.textContent = '下載 PNG';
   download.setAttribute('aria-label', '下載' + item.name + ' Scratch PNG');
   links.append(use, download);
+  if (!byStyle) {
+    const more = document.createElement('a');
+    more.className = 'button secondary';
+    more.href = 'reserve.html?site=' + item.id;
+    more.textContent = '更多插圖';
+    links.append(more);
+  }
   const body = document.createElement('div');
   body.className = 'gallery-body';
   body.append(title, clue, links);
